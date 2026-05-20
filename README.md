@@ -354,13 +354,15 @@ erDiagram
 
 ```mermaid
 graph TB
+    Users[Users / Clients]
+    
     subgraph "Production Environment"
         subgraph "Load Balancer / Reverse Proxy"
             Nginx[Nginx / Traefik<br/>HTTPS + Load Balancing]
         end
         
         subgraph "Application Tier"
-            FE1[Frontend Server<br/>Static Files (CDN)]
+            FE1[Frontend Server<br/>Static Files CDN]
             BE1[Backend Worker 1<br/>Uvicorn]
             BE2[Backend Worker 2<br/>Uvicorn]
             BE3[Backend Worker 3<br/>Uvicorn]
@@ -370,7 +372,7 @@ graph TB
         subgraph "Data Tier"
             PostgreSQL[(PostgreSQL<br/>Primary Database)]
             Redis[(Redis<br/>Cache + Sessions)]
-            S3[(S3 / Azure Blob<br/>File Storage)]
+            S3[(S3 or Azure Blob<br/>File Storage)]
         end
         
         subgraph "AI/ML Tier"
@@ -385,7 +387,7 @@ graph TB
         end
     end
     
-    Users[Users] --> Nginx
+    Users --> Nginx
     Nginx --> FE1
     Nginx --> BE1
     Nginx --> BE2
