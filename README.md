@@ -81,6 +81,400 @@ RMSI Platform provides organizations with comprehensive tools to:
 
 ---
 
+## System Architecture
+
+### High-Level Architecture Diagram
+
+```mermaid
+graph TB
+    subgraph "Client Layer"
+        Browser[Web Browser]
+        Mobile[Mobile Devices]
+    end
+
+    subgraph "Frontend - React 18 + TypeScript"
+        UI[UI Components<br/>Radix UI + Tailwind]
+        State[State Management<br/>Zustand]
+        Query[Data Fetching<br/>TanStack Query]
+        WS_Client[WebSocket Client<br/>Socket.IO]
+        Router[React Router<br/>Navigation]
+    end
+
+    subgraph "Backend - FastAPI (Python 3.11)"
+        API[API Gateway<br/>FastAPI Router]
+        Auth[Auth Module<br/>JWT + bcrypt]
+        Meeting[Meeting Service<br/>CRUD + Scheduling]
+        Incident[Incident Detector<br/>Pattern Matching]
+        Transcript[Transcript Service<br/>Storage + Retrieval]
+        Summary[Summary Generator<br/>AI-powered]
+        Report[Report Export<br/>PDF/CSV]
+        WebSocket[WebSocket Server<br/>Socket.IO ASGI]
+        Email[Email Service<br/>SMTP + Templates]
+        Audit[Audit Logger<br/>Compliance Trail]
+    end
+
+    subgraph "AI/ML Services"
+        Whisper[Speech-to-Text<br/>faster-whisper]
+        NLP[NLP Classifier<br/>DistilBERT]
+        Pattern[Pattern Matcher<br/>Rule-based Engine]
+        MockAI[Mock AI Service<br/>Demo Mode]
+    end
+
+    subgraph "Data Layer"
+        SQLite[(SQLite Database<br/>aiosqlite async)]
+        Users[Users Table]
+        Meetings[Meetings Table]
+        Utterances[Utterances Table]
+        Incidents[Incidents Table]
+        Alerts[Alerts Table]
+        Summaries[Summaries Table]
+        AuditLog[Audit Logs Table]
+        OrgConfigs[Org Configs Table]
+    end
+
+    subgraph "External Integrations"
+        Google[Google Calendar API<br/>OAuth 2.0]
+        SMTP[SMTP Server<br/>Email Delivery]
+    end
+
+    Browser --> UI
+    Mobile --> UI
+    UI --> State
+    State --> Query
+    State --> WS_Client
+    Query --> API
+    WS_Client --> WebSocket
+    
+    API --> Auth
+    API --> Meeting
+    API --> Incident
+    API --> Transcript
+    API --> Summary
+    API --> Report
+    API --> Audit
+    
+    WebSocket --> Transcript
+    WebSocket --> Incident
+    
+    Meeting --> Google
+    Incident --> Pattern
+    Transcript --> Whisper
+    Summary --> NLP
+    
+    Pattern --> MockAI
+    Whisper --> MockAI
+    NLP --> MockAI
+    
+    Auth --> Users
+    Meeting --> Meetings
+    Transcript --> Utterances
+    Incident --> Incidents
+    Incident --> Alerts
+    Summary --> Summaries
+    Audit --> AuditLog
+    Meeting --> OrgConfigs
+    
+    Users --> SQLite
+    Meetings --> SQLite
+    Utterances --> SQLite
+    Incidents --> SQLite
+    Alerts --> SQLite
+    Summaries --> SQLite
+    AuditLog --> SQLite
+    OrgConfigs --> SQLite
+    
+    Email --> SMTP
+    Incident --> Email
+```
+
+### Component Interaction Flow
+
+```mermaid
+sequenceDiagram
+    participant User as User (Browser)
+    participant FE as Frontend (React)
+    participant BE as Backend (FastAPI)
+    participant WS as WebSocket Server
+    participant AI as AI Services
+    participant DB as Database
+    participant Ext as External Services
+
+    Note over User,DB: Authentication Flow
+    User->>FE: Enter credentials
+    FE->>BE: POST /api/v1/auth/login
+    BE->>DB: Validate user
+    DB-->>BE: User data
+    BE-->>FE: JWT tokens + user info
+    FE-->>User: Redirect to dashboard
+
+    Note over User,DB: Meeting Creation Flow
+    User->>FE: Create meeting
+    FE->>BE: POST /api/v1/meetings
+    BE->>Ext: Google Calendar API (if google_meet)
+    Ext-->>BE: Meet link
+    BE->>DB: Save meeting
+    BE->>Ext: Send email invitations
+    BE-->>FE: Meeting created
+    FE-->>User: Show meeting details
+
+    Note over User,DB: Real-Time Monitoring Flow
+    User->>FE: Start monitoring
+    FE->>WS: WebSocket connect + join room
+    WS->>DB: Verify permissions
+    FE->>WS: Stream audio chunks
+    WS->>AI: Transcribe audio (Whisper)
+    AI-->>WS: Transcript text
+    WS->>AI: Analyze for incidents (Pattern/NLP)
+    AI-->>WS: Incident detection result
+    WS->>DB: Save utterance + incident
+    WS->>FE: Broadcast transcript
+    WS->>FE: Broadcast incident alert (if detected)
+    FE-->>User: Show live transcript + alerts
+    
+    Note over User,DB: Incident Workflow
+    User->>FE: Review incident
+    FE->>BE: PATCH /api/v1/incidents/{id}
+    BE->>DB: Update status
+    BE->>Ext: Send escalation email (if critical)
+    BE-->>FE: Incident updated
+    FE-->>User: Show confirmation
+
+    Note over User,DB: Report Generation
+    User->>FE: Export report
+    FE->>BE: GET /api/v1/reports/export
+    BE->>DB: Query incidents/meetings
+    DB-->>BE: Data
+    BE->>BE: Generate PDF/CSV
+    BE-->>FE: Download file
+    FE-->>User: Save report
+```
+
+### Database Schema Overview
+
+```mermaid
+erDiagram
+    ORGANISATIONS ||--o{ USERS : "has"
+    ORGANISATIONS ||--o{ MEETINGS : "owns"
+    ORGANISATIONS ||--o{ INCIDENTS : "tracks"
+    ORGANISATIONS ||--|| ORG_CONFIGS : "configures"
+    
+    USERS ||--o{ MEETINGS : "creates"
+    USERS ||--o{ INCIDENTS : "reviews"
+    USERS ||--o{ AUDIT_LOGS : "generates"
+    USERS ||--o{ REFRESH_TOKENS : "has"
+    USERS ||--o{ PASSWORD_RESET_TOKENS : "has"
+    
+    MEETINGS ||--o{ UTTERANCES : "contains"
+    MEETINGS ||--o{ INCIDENTS : "has"
+    MEETINGS ||--|| SUMMARIES : "generates"
+    MEETINGS ||--o{ ALERTS_SENT : "triggers"
+    
+    UTTERANCES ||--o{ INCIDENTS : "triggers"
+    INCIDENTS ||--o{ ALERTS_SENT : "generates"
+    
+    ORGANISATIONS {
+        string id PK
+        string name
+        string slug
+        datetime created_at
+    }
+    
+    USERS {
+        string id PK
+        string email
+        string full_name
+        string hashed_password
+        enum role
+        string organisation_id FK
+        bool is_active
+        bool is_verified
+        datetime created_at
+    }
+    
+    MEETINGS {
+        string id PK
+        string title
+        string platform
+        enum status
+        datetime scheduled_start_time
+        string created_by FK
+        string organisation_id FK
+        string gmeet_link
+    }
+    
+    UTTERANCES {
+        string id PK
+        string meeting_id FK
+        string speaker_label
+        text text_content
+        float start_time
+        float end_time
+        int sequence_number
+    }
+    
+    INCIDENTS {
+        string id PK
+        string meeting_id FK
+        string utterance_id FK
+        enum severity
+        enum pattern_type
+        enum status
+        float confidence
+        string reviewed_by FK
+    }
+    
+    SUMMARIES {
+        string id PK
+        string meeting_id FK
+        text summary_content
+        text action_items
+        text key_topics
+        datetime generated_at
+    }
+    
+    AUDIT_LOGS {
+        string id PK
+        string user_id FK
+        string action
+        string resource_type
+        string resource_id
+        datetime timestamp
+    }
+    
+    ORG_CONFIGS {
+        string id PK
+        string organisation_id FK
+        json blocklist_keywords
+        int alert_threshold
+        bool auto_escalate
+    }
+```
+
+### Deployment Architecture
+
+```mermaid
+graph TB
+    subgraph "Production Environment"
+        subgraph "Load Balancer / Reverse Proxy"
+            Nginx[Nginx / Traefik<br/>HTTPS + Load Balancing]
+        end
+        
+        subgraph "Application Tier"
+            FE1[Frontend Server<br/>Static Files (CDN)]
+            BE1[Backend Worker 1<br/>Uvicorn]
+            BE2[Backend Worker 2<br/>Uvicorn]
+            BE3[Backend Worker 3<br/>Uvicorn]
+            BE4[Backend Worker 4<br/>Uvicorn]
+        end
+        
+        subgraph "Data Tier"
+            PostgreSQL[(PostgreSQL<br/>Primary Database)]
+            Redis[(Redis<br/>Cache + Sessions)]
+            S3[(S3 / Azure Blob<br/>File Storage)]
+        end
+        
+        subgraph "AI/ML Tier"
+            GPU[GPU Instance<br/>Whisper + NLP Models]
+            Ollama[Ollama Server<br/>LLM Inference]
+        end
+        
+        subgraph "Monitoring"
+            Sentry[Sentry<br/>Error Tracking]
+            Prometheus[Prometheus + Grafana<br/>Metrics]
+            ELK[ELK Stack<br/>Log Aggregation]
+        end
+    end
+    
+    Users[Users] --> Nginx
+    Nginx --> FE1
+    Nginx --> BE1
+    Nginx --> BE2
+    Nginx --> BE3
+    Nginx --> BE4
+    
+    BE1 --> PostgreSQL
+    BE2 --> PostgreSQL
+    BE3 --> PostgreSQL
+    BE4 --> PostgreSQL
+    
+    BE1 --> Redis
+    BE2 --> Redis
+    BE3 --> Redis
+    BE4 --> Redis
+    
+    BE1 --> S3
+    BE2 --> S3
+    BE3 --> S3
+    BE4 --> S3
+    
+    BE1 --> GPU
+    BE2 --> GPU
+    BE3 --> GPU
+    BE4 --> GPU
+    
+    GPU --> Ollama
+    
+    BE1 --> Sentry
+    BE2 --> Sentry
+    BE3 --> Sentry
+    BE4 --> Sentry
+    
+    BE1 --> Prometheus
+    BE2 --> Prometheus
+    BE3 --> Prometheus
+    BE4 --> Prometheus
+    
+    BE1 --> ELK
+    BE2 --> ELK
+    BE3 --> ELK
+    BE4 --> ELK
+```
+
+### Security Architecture
+
+```mermaid
+graph LR
+    subgraph "Authentication & Authorization"
+        User[User Login]
+        JWT[JWT Token<br/>Access + Refresh]
+        RBAC[Role-Based Access Control<br/>5 Roles]
+        BCrypt[Password Hashing<br/>bcrypt]
+    end
+    
+    subgraph "Security Layers"
+        CORS[CORS Policy<br/>Origin Validation]
+        Pydantic[Input Validation<br/>Pydantic Schemas]
+        ORM[SQL Injection Prevention<br/>SQLAlchemy ORM]
+        HTTPS[HTTPS/TLS<br/>Encrypted Transport]
+        Audit[Audit Logging<br/>Compliance Trail]
+    end
+    
+    subgraph "Data Protection"
+        Encrypt[Encryption at Rest<br/>Sensitive Fields]
+        Backup[Automated Backups<br/>Database Snapshots]
+        RBAC_Data[Data Isolation<br/>Multi-Tenant]
+    end
+    
+    User --> JWT
+    JWT --> RBAC
+    User --> BCrypt
+    BCrypt --> JWT
+    
+    JWT --> CORS
+    JWT --> Pydantic
+    JWT --> ORM
+    JWT --> HTTPS
+    JWT --> Audit
+    
+    CORS --> Encrypt
+    Pydantic --> Encrypt
+    ORM --> RBAC_Data
+    HTTPS --> Backup
+    Audit --> RBAC_Data
+```
+
+---
+
 ## Tech Stack
 
 ### Backend
