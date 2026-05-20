@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: Inter, Arial, sans-serif; background: #f8fafc; margin: 0; padding: 0;">
+  <div style="max-width: 600px; margin: 40px auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08);">
+    <div style="background: linear-gradient(135deg, #1e293b, #334155); padding: 32px; text-align: center;">
+      <h1 style="color: #fff; margin: 0;">Meeting Invitation</h1>
+    </div>
+    <div style="padding: 32px;">
+      <h2 style="color: #1e293b;">{{ meeting_title }}</h2>
+      {% if description %}
+      <p style="color: #64748b;">{{ description }}</p>
+      {% endif %}
+      
+      <table style="width: 100%; margin: 24px 0; border-collapse: collapse;">
+        <tr>
+          <td style="padding: 8px 0; color: #475569;"><strong>Date & Time:</strong></td>
+          <td style="padding: 8px 0; color: #64748b;">{{ start_time }}</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 0; color: #475569;"><strong>Duration:</strong></td>
+          <td style="padding: 8px 0; color: #64748b;">{{ duration_minutes }} minutes</td>
+        </tr>
+        <tr>
+          <td style="padding: 8px 0; color: #475569;"><strong>Platform:</strong></td>
+          <td style="padding: 8px 0; color: #64748b;">{{ platform }}</td>
+        </tr>
+      </table>
+      
+      {% if gmeet_link %}
+      <div style="background: #f0f9ff; border-left: 4px solid #0ea5e9; padding: 16px; margin: 24px 0; border-radius: 4px;">
+        <p style="margin: 0 0 8px 0; color: #0369a1;"><strong>Join Meeting:</strong></p>
+        <a href="{{ gmeet_link }}" style="display: inline-block; background: #0ea5e9; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600;">Click here to join</a>
+        <p style="margin: 8px 0 0 0; font-size: 12px; color: #64748b;">Or copy: {{ gmeet_link }}</p>
+      </div>
+      {% endif %}
+      
+      <p style="color: #94a3b8; font-size: 12px; margin-top: 32px;">This meeting is monitored by RMSI Platform for safety and compliance.</p>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: Inter, Arial, sans-serif; background: #f8fafc; margin: 0; padding: 0;">
+  <div style="max-width: 600px; margin: 40px auto; background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08);">
+    <div style="background: linear-gradient(135deg, #1e293b, #334155); padding: 32px; text-align: center;">
+      <h1 style="color: #fff; margin: 0;">Meeting Summary</h1>
+    </div>
+    <div style="padding: 32px;">
+      <h2 style="color: #1e293b;">{{ meeting_title }}</h2>
+      <h3 style="color: #475569;">Topics Discussed</h3>
+      <p style="color: #64748b;">{{ topics_discussed }}</p>
+      <h3 style="color: #475569;">Decisions</h3>
+      <p style="color: #64748b;">{{ decisions }}</p>
+      <h3 style="color: #475569;">Action Items</h3>
+      <p style="color: #64748b;">{{ action_items }}</p>
+      <h3 style="color: #475569;">Safety Incidents</h3>
+      <p style="color: #64748b;">{{ incident_digest }}</p>
+    </div>
+  </div>
+</body>
+</html>
